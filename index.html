@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Worksheet: Life in 50 years</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand (Rounded, friendly font) -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'ws-yellow': '#FEF3C7', // Soft yellow background
+                        'ws-yellow-dark': '#FDE68A',
+                        'ws-blue': '#1E3A8A',   // Dark Blue text/headers
+                        'ws-blue-light': '#DBEAFE',
+                        'ws-pink': '#BE185D',   // Dark Pink buttons/accents
+                        'ws-pink-hover': '#9D174D',
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FEF3C7;
+            background-image: radial-gradient(#FDE68A 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        /* Smooth transitions */
+        .transition-all { transition: all 0.3s ease; }
+        
+        /* Drag and drop styles */
+        .draggable { cursor: grab; }
+        .draggable:active { cursor: grabbing; }
+        .dropzone { min-height: 50px; border: 2px dashed #9CA3AF; transition: all 0.2s; }
+        .dropzone.drag-over { background-color: #DBEAFE; border-color: #1E3A8A; border-style: solid; }
+        .selected-drag { box-shadow: 0 0 0 3px #BE185D; transform: scale(1.05); }
+
+        /* Matching logic styles */
+        .match-item { cursor: pointer; transition: all 0.2s; }
+        .match-item:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .match-selected-left { border-color: #BE185D !important; background-color: #FCE7F3 !important; }
+        .match-selected-right { border-color: #1E3A8A !important; background-color: #DBEAFE !important; }
+        
+        /* Custom radio/checkbox styles */
+        .option-btn.selected { background-color: #1E3A8A; color: white; border-color: #1E3A8A; }
+        .tf-btn.selected-true { background-color: #10B981; color: white; border-color: #10B981; }
+        .tf-btn.selected-false { background-color: #EF4444; color: white; border-color: #EF4444; }
+
+        /* Question Card Border States */
+        .q-card { border: 4px solid transparent; }
+        .q-correct { border-color: #10B981 !important; } /* Green */
+        .q-incorrect { border-color: #EF4444 !important; } /* Red */
+
+        /* Match connection badges */
+        .match-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 24px; height: 24px; border-radius: 50%; color: white;
+            font-weight: bold; font-size: 14px; position: absolute;
+        }
+    </style>
+</head>
+<body class="text-ws-blue font-sans min-h-screen flex items-center justify-center p-4">
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="login-screen" class="bg-white rounded-3xl shadow-xl p-8 max-w-md w-full text-center border-b-8 border-ws-blue">
+        <div class="mb-6">
+            <i class="fa-solid fa-rocket text-5xl text-ws-pink mb-4"></i>
+            <h1 class="text-3xl font-bold text-ws-blue mb-2">Welcome!</h1>
+            <p class="text-gray-600 font-semibold">What will life be like in 50 years?</p>
+        </div>
+        
+        <div class="space-y-4 text-left">
+            <div>
+                <label class="block text-sm font-bold text-ws-blue mb-1">FULL NAME <span class="text-ws-pink">*</span></label>
+                <input type="text" id="studentName" placeholder="Enter your full name" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-ws-pink focus:outline-none transition-all text-lg">
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-ws-blue mb-1">CLASS <span class="text-ws-pink">*</span></label>
+                <input type="text" id="studentClass" placeholder="Enter your class" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-ws-pink focus:outline-none transition-all text-lg">
+            </div>
+        </div>
+
+        <button onclick="startWorksheet()" class="mt-8 w-full bg-ws-pink hover:bg-ws-pink-hover text-white font-bold text-xl py-4 rounded-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0">
+            START <i class="fa-solid fa-play ml-2"></i>
+        </button>
+        <p id="login-error" class="text-red-500 font-semibold mt-3 hidden">Please enter your name and class!</p>
+    </div>
+
+    <!-- SCREEN 2: WORKSHEET (Hidden initially) -->
+    <div id="worksheet-screen" class="hidden w-full max-w-5xl bg-white/90 backdrop-blur rounded-3xl shadow-2xl overflow-hidden my-4 border-4 border-white">
+        
+        <!-- Header Info -->
+        <div class="bg-ws-blue text-white p-6 md:p-8 relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-10 pointer-events-none transform translate-x-1/4 -translate-y-1/4">
+                <i class="fa-solid fa-earth-americas text-9xl"></i>
+            </div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold mb-2 text-ws-yellow-dark">What will life be like in 50 years?</h1>
+                    <p class="text-lg opacity-90"><i class="fa-solid fa-book-open mr-2"></i><strong>Subject:</strong> English | <strong>Topic:</strong> Future predictions</p>
+                </div>
+                <div class="mt-4 md:mt-0 bg-white/20 px-6 py-3 rounded-2xl text-center backdrop-blur-sm">
+                    <p class="text-sm font-semibold uppercase tracking-wider text-ws-yellow-dark">Score</p>
+                    <p class="text-3xl font-bold">10 <span class="text-lg font-normal">pts</span></p>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex flex-wrap gap-4 text-sm font-semibold bg-black/20 p-4 rounded-xl">
+                <div class="flex items-center"><i class="fa-solid fa-clock mr-2 text-ws-yellow-dark"></i> Time: 15–20 minutes</div>
+                <div class="flex items-center"><i class="fa-solid fa-user mr-2 text-ws-yellow-dark"></i> Name: <span id="display-name" class="ml-1 text-white"></span></div>
+                <div class="flex items-center"><i class="fa-solid fa-users mr-2 text-ws-yellow-dark"></i> Class: <span id="display-class" class="ml-1 text-white"></span></div>
+            </div>
+
+            <div class="mt-4 bg-ws-pink p-4 rounded-xl shadow-inner">
+                <p class="font-bold"><i class="fa-solid fa-circle-info mr-2"></i>Instructions:</p>
+                <p>Look at the pictures, read the text, and complete the tasks. Choose, match, drag and drop, or answer as required.</p>
+            </div>
+        </div>
+
+        <!-- Questions Container -->
+        <div class="p-6 md:p-8 space-y-8 bg-gray-50">
+
+            <!-- Question 1: Drag and Drop -->
+            <div id="q1-container" class="q-card bg-white p-6 rounded-2xl shadow-md transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-ws-blue"><span class="bg-ws-blue text-white w-8 h-8 inline-flex items-center justify-center rounded-full mr-2">1</span> DRAG AND DROP (2 points)</h2>
+                </div>
+                <p class="text-gray-600 font-semibold mb-4"><i class="fa-solid fa-hand-pointer mr-2 text-ws-pink"></i> Drag the words (or tap word then tap box) to the correct pictures.</p>
+                
+                <!-- Word Bank -->
+                <div class="bg-ws-blue-light p-4 rounded-xl mb-6 flex flex-wrap gap-3 justify-center" id="word-bank">
+                    <div class="draggable bg-white text-ws-blue font-bold px-4 py-2 rounded-lg shadow-sm border-2 border-ws-blue hover:bg-ws-yellow transition cursor-pointer select-none" draggable="true" data-word="robot">robot</div>
+                    <div class="draggable bg-white text-ws-blue font-bold px-4 py-2 rounded-lg shadow-sm border-2 border-ws-blue hover:bg-ws-yellow transition cursor-pointer select-none" draggable="true" data-word="traffic">traffic</div>
+                    <div class="draggable bg-white text-ws-blue font-bold px-4 py-2 rounded-lg shadow-sm border-2 border-ws-blue hover:bg-ws-yellow transition cursor-pointer select-none" draggable="true" data-word="crowded">crowded</div>
+                    <div class="draggable bg-white text-ws-blue font-bold px-4 py-2 rounded-lg shadow-sm border-2 border-ws-blue hover:bg-ws-yellow transition cursor-pointer select-none" draggable="true" data-word="road">road</div>
+                    <div class="draggable bg-white text-ws-blue font-bold px-4 py-2 rounded-lg shadow-sm border-2 border-ws-blue hover:bg-ws-yellow transition cursor-pointer select-none" draggable="true" data-word="storm">storm</div>
+                </div>
+
+                <!-- Drop Zones -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <!-- Target 1: Robot -->
+                    <div class="flex flex-col items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <div class="text-5xl mb-3 h-16 flex items-center justify-center">🤖</div>
+                        <p class="text-xs font-bold text-gray-400 mb-2 uppercase">Robot picture</p>
+                        <div class="dropzone w-full rounded-lg flex items-center justify-center p-2 bg-white" data-answer="robot"></div>
+                    </div>
+                    <!-- Target 2: Busy traffic -->
+                    <div class="flex flex-col items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <div class="text-5xl mb-3 h-16 flex items-center justify-center">🚗🚕</div>
+                        <p class="text-xs font-bold text-gray-400 mb-2 uppercase text-center">Busy traffic picture</p>
+                        <div class="dropzone w-full rounded-lg flex items-center justify-center p-2 bg-white" data-answer="traffic"></div>
+                    </div>
+                    <!-- Target 3: Crowded -->
+                    <div class="flex flex-col items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <div class="text-5xl mb-3 h-16 flex items-center justify-center">👨‍👩‍👧‍👦</div>
+                        <p class="text-xs font-bold text-gray-400 mb-2 uppercase text-center">Crowded people picture</p>
+                        <div class="dropzone w-full rounded-lg flex items-center justify-center p-2 bg-white" data-answer="crowded"></div>
+                    </div>
+                    <!-- Target 4: Road -->
+                    <div class="flex flex-col items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
+                        <div class="text-5xl mb-3 h-16 flex items-center justify-center">🛣️</div>
+                        <p class="text-xs font-bold text-gray-400 mb-2 uppercase">Road picture</p>
+                        <div class="dropzone w-full rounded-lg flex items-center justify-center p-2 bg-white" data-answer="road"></div>
+                    </div>
+                    <!-- Target 5: Storm -->
+                    <div class="flex flex-col items-center bg-gray-50 p-4 rounded-xl border border-gray-200 col-span-2 md:col-span-1">
+                        <div class="text-5xl mb-3 h-16 flex items-center justify-center">⛈️</div>
+                        <p class="text-xs font-bold text-gray-400 mb-2 uppercase">Storm picture</p>
+                        <div class="dropzone w-full rounded-lg flex items-center justify-center p-2 bg-white" data-answer="storm"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question 2: Matching -->
+            <div id="q2-container" class="q-card bg-white p-6 rounded-2xl shadow-md transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-ws-blue"><span class="bg-ws-blue text-white w-8 h-8 inline-flex items-center justify-center rounded-full mr-2">2</span> MATCHING (2 points)</h2>
+                </div>
+                <p class="text-gray-600 font-semibold mb-6"><i class="fa-solid fa-link mr-2 text-ws-pink"></i> Tap a name on the left, then tap the matching sentence on the right.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 relative">
+                    <!-- Left Column -->
+                    <div class="md:col-span-4 flex flex-col gap-4" id="match-left">
+                        <div class="match-item left-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl text-center font-bold text-lg relative" data-id="1" onclick="selectMatch('left', this)">
+                            1. Lam
+                        </div>
+                        <div class="match-item left-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl text-center font-bold text-lg relative" data-id="2" onclick="selectMatch('left', this)">
+                            2. Trung
+                        </div>
+                        <div class="match-item left-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl text-center font-bold text-lg relative" data-id="3" onclick="selectMatch('left', this)">
+                            3. Kim
+                        </div>
+                    </div>
+                    
+                    <!-- Center decorative icon -->
+                    <div class="hidden md:flex md:col-span-2 items-center justify-center">
+                        <i class="fa-solid fa-arrows-left-right text-3xl text-gray-300"></i>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="md:col-span-6 flex flex-col gap-4" id="match-right">
+                        <div class="match-item right-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl font-semibold relative flex items-center" data-id="A" onclick="selectMatch('right', this)">
+                            <span class="bg-gray-800 text-white w-6 h-6 inline-flex items-center justify-center rounded mr-3 shrink-0">A</span> 
+                            <span>The Earth will be more crowded and there will be roads in the sky</span>
+                        </div>
+                        <div class="match-item right-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl font-semibold relative flex items-center" data-id="B" onclick="selectMatch('right', this)">
+                            <span class="bg-gray-800 text-white w-6 h-6 inline-flex items-center justify-center rounded mr-3 shrink-0">B</span> 
+                            <span>Robots will help with work and homework</span>
+                        </div>
+                        <div class="match-item right-item bg-gray-100 border-2 border-gray-300 p-4 rounded-xl font-semibold relative flex items-center" data-id="C" onclick="selectMatch('right', this)">
+                            <span class="bg-gray-800 text-white w-6 h-6 inline-flex items-center justify-center rounded mr-3 shrink-0">C</span> 
+                            <span>The weather will be warmer, more storms, polar bears lose homes</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Hidden inputs to store matches -->
+                <input type="hidden" id="match-ans-1" value="">
+                <input type="hidden" id="match-ans-2" value="">
+                <input type="hidden" id="match-ans-3" value="">
+            </div>
+
+            <!-- Question 3: Multiple Choice -->
+            <div id="q3-container" class="q-card bg-white p-6 rounded-2xl shadow-md transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-ws-blue"><span class="bg-ws-blue text-white w-8 h-8 inline-flex items-center justify-center rounded-full mr-2">3</span> MULTIPLE CHOICE (2 points)</h2>
+                </div>
+                
+                <h3 class="text-xl font-bold mb-4 ml-10">Question: What will robots do in the future?</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 ml-10" id="mc-options">
+                    <button class="option-btn bg-white border-2 border-gray-300 hover:border-ws-blue text-left p-4 rounded-xl font-semibold transition-all group" onclick="selectMC(this, 'A')">
+                        <span class="inline-block w-8 h-8 bg-gray-200 group-hover:bg-ws-blue-light text-gray-700 rounded-full text-center leading-8 mr-2 transition-all">A</span>
+                        Play games only
+                    </button>
+                    <button class="option-btn bg-white border-2 border-gray-300 hover:border-ws-blue text-left p-4 rounded-xl font-semibold transition-all group" onclick="selectMC(this, 'B')">
+                        <span class="inline-block w-8 h-8 bg-gray-200 group-hover:bg-ws-blue-light text-gray-700 rounded-full text-center leading-8 mr-2 transition-all">B</span>
+                        Do dangerous jobs and help at home
+                    </button>
+                    <button class="option-btn bg-white border-2 border-gray-300 hover:border-ws-blue text-left p-4 rounded-xl font-semibold transition-all group" onclick="selectMC(this, 'C')">
+                        <span class="inline-block w-8 h-8 bg-gray-200 group-hover:bg-ws-blue-light text-gray-700 rounded-full text-center leading-8 mr-2 transition-all">C</span>
+                        Build roads
+                    </button>
+                    <button class="option-btn bg-white border-2 border-gray-300 hover:border-ws-blue text-left p-4 rounded-xl font-semibold transition-all group" onclick="selectMC(this, 'D')">
+                        <span class="inline-block w-8 h-8 bg-gray-200 group-hover:bg-ws-blue-light text-gray-700 rounded-full text-center leading-8 mr-2 transition-all">D</span>
+                        Control the weather
+                    </button>
+                </div>
+                <input type="hidden" id="q3-answer" value="">
+            </div>
+
+            <!-- Question 4: True / False -->
+            <div id="q4-container" class="q-card bg-white p-6 rounded-2xl shadow-md transition-all">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-ws-blue"><span class="bg-ws-blue text-white w-8 h-8 inline-flex items-center justify-center rounded-full mr-2">4</span> TRUE / FALSE (2 points)</h2>
+                </div>
+
+                <div class="space-y-4 ml-2 md:ml-10">
+                    <!-- Item 1 -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <p class="font-semibold text-lg mb-3 md:mb-0">People will live shorter lives</p>
+                        <div class="flex gap-2">
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-1', true)">True</button>
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-1', false)">False</button>
+                        </div>
+                        <input type="hidden" id="q4-1-ans" value="">
+                    </div>
+                    <!-- Item 2 -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <p class="font-semibold text-lg mb-3 md:mb-0">There will be more traffic</p>
+                        <div class="flex gap-2">
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-2', true)">True</button>
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-2', false)">False</button>
+                        </div>
+                        <input type="hidden" id="q4-2-ans" value="">
+                    </div>
+                    <!-- Item 3 -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <p class="font-semibold text-lg mb-3 md:mb-0">The weather will be colder</p>
+                        <div class="flex gap-2">
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-3', true)">True</button>
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-3', false)">False</button>
+                        </div>
+                        <input type="hidden" id="q4-3-ans" value="">
+                    </div>
+                    <!-- Item 4 -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <p class="font-semibold text-lg mb-3 md:mb-0">Polar bears will have no homes</p>
+                        <div class="flex gap-2">
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-4', true)">True</button>
+                            <button class="tf-btn bg-white border-2 border-gray-300 px-6 py-2 rounded-lg font-bold hover:bg-gray-100 w-full md:w-24 transition-all" onclick="selectTF(this, 'q4-4', false)">False</button>
+                        </div>
+                        <input type="hidden" id="q4-4-ans" value="">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question 5: Situation -->
+            <div id="q5-container" class="q-card bg-white p-6 rounded-2xl shadow-md transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-ws-blue"><span class="bg-ws-blue text-white w-8 h-8 inline-flex items-center justify-center rounded-full mr-2">5</span> SITUATION (2 points)</h2>
+                </div>
+                
+                <div class="bg-ws-yellow-dark/30 p-5 rounded-xl border border-ws-yellow mb-4 ml-0 md:ml-10">
+                    <h3 class="font-bold text-ws-blue mb-2"><i class="fa-solid fa-cloud-sun mr-2"></i>Situation:</h3>
+                    <p class="text-gray-800 italic">"You are living 50 years in the future when the Earth is more crowded and the weather has changed."</p>
+                </div>
+                
+                <div class="ml-0 md:ml-10">
+                    <h3 class="font-bold text-lg mb-3">Task: What will you do to help protect the environment?</h3>
+                    <textarea id="q5-answer" rows="4" class="w-full p-4 border-2 border-gray-300 rounded-xl focus:border-ws-pink focus:outline-none transition-all resize-none text-lg" placeholder="Type your ideas here... (e.g., I will...)"></textarea>
+                    <p class="text-sm text-gray-500 mt-2"><i class="fa-solid fa-lightbulb text-yellow-500 mr-1"></i> Hint: Think about trees, energy, and animals.</p>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="text-center mt-10 pb-6">
+                <button onclick="gradeWorksheet()" class="bg-ws-pink hover:bg-ws-pink-hover text-white font-bold text-2xl py-5 px-16 rounded-full shadow-xl transform transition hover:scale-105 active:scale-95 border-b-4 border-black/20">
+                    <i class="fa-solid fa-check-double mr-2"></i> SUBMIT / GRADE
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS MODAL (Hidden initially) -->
+    <div id="results-modal" class="hidden fixed inset-0 bg-ws-blue/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform scale-95 transition-transform" id="results-content">
+            
+            <div class="bg-ws-blue p-8 text-center text-white relative">
+                <div id="result-icon" class="text-6xl mb-4 drop-shadow-lg">🏆</div>
+                <h2 id="result-greeting" class="text-3xl font-bold mb-1">Excellent!</h2>
+                <div class="absolute -bottom-6 left-1/2 transform -translate-x-1/2 bg-white text-ws-blue font-black text-4xl py-3 px-8 rounded-full shadow-lg border-4 border-ws-yellow-dark">
+                    <span id="final-score">10</span>/10
+                </div>
+            </div>
+            
+            <div class="p-8 pt-12 text-center">
+                <div class="bg-gray-50 rounded-2xl p-4 mb-6 text-left border border-gray-200">
+                    <p class="text-gray-500 text-sm font-bold mb-1 uppercase">Student Info</p>
+                    <p class="font-bold text-xl text-ws-blue"><i class="fa-solid fa-user-graduate mr-2 text-ws-pink"></i> <span id="res-name">Name</span></p>
+                    <p class="font-semibold text-gray-700 mt-1"><i class="fa-solid fa-users mr-2 text-ws-pink"></i> Class: <span id="res-class">Class</span></p>
+                </div>
+
+                <div class="flex justify-between items-center bg-ws-blue-light p-4 rounded-xl font-bold text-ws-blue mb-8">
+                    <span>Fully Correct Questions:</span>
+                    <span id="full-correct-count" class="bg-ws-blue text-white px-3 py-1 rounded-lg text-xl">5/5</span>
+                </div>
+
+                <button onclick="closeModal()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 rounded-xl transition-colors">
+                    Review Answers
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // 1. Navigation Logic
+        function startWorksheet() {
+            const name = document.getElementById('studentName').value.trim();
+            const cls = document.getElementById('studentClass').value.trim();
+            
+            if(!name || !cls) {
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            
+            document.getElementById('display-name').textContent = name;
+            document.getElementById('display-class').textContent = cls;
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('worksheet-screen').classList.remove('hidden');
+            // Scroll to top
+            window.scrollTo(0,0);
+        }
+
+        // 2. Drag & Drop AND Tap-to-Drop Logic (For Q1)
+        const draggables = document.querySelectorAll('.draggable');
+        const dropzones = document.querySelectorAll('.dropzone');
+        let draggedItem = null;
+        let tappedItem = null; // For touch/click approach
+
+        draggables.forEach(draggable => {
+            // Standard Drag Events
+            draggable.addEventListener('dragstart', function(e) {
+                draggedItem = this;
+                setTimeout(() => this.style.opacity = '0.5', 0);
+            });
+            draggable.addEventListener('dragend', function() {
+                setTimeout(() => {
+                    this.style.opacity = '1';
+                    draggedItem = null;
+                }, 0);
+            });
+
+            // Tap/Click Events (Mobile Friendly)
+            draggable.addEventListener('click', function() {
+                // Deselect others
+                draggables.forEach(d => d.classList.remove('selected-drag'));
+                
+                if (tappedItem === this) {
+                    tappedItem = null; // Toggle off
+                } else {
+                    tappedItem = this;
+                    this.classList.add('selected-drag');
+                }
+            });
+        });
+
+        dropzones.forEach(zone => {
+            // Standard Drop Events
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('drag-over');
+            });
+            zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                handleDrop(this, draggedItem);
+            });
+
+            // Tap/Click Drop Event
+            zone.addEventListener('click', function() {
+                if (tappedItem) {
+                    handleDrop(this, tappedItem);
+                    tappedItem.classList.remove('selected-drag');
+                    tappedItem = null;
+                } else if (this.children.length > 0) {
+                    // Tap to remove item back to word bank
+                    document.getElementById('word-bank').appendChild(this.children[0]);
+                }
+            });
+        });
+
+        function handleDrop(zone, item) {
+            if(!item) return;
+            // If dropzone already has an item, send it back to word bank
+            if(zone.children.length > 0) {
+                document.getElementById('word-bank').appendChild(zone.children[0]);
+            }
+            zone.appendChild(item);
+        }
+
+        // 3. Matching Logic (For Q2)
+        let selectedLeft = null;
+        let selectedRight = null;
+        let matchCount = 0;
+        const colors = ['#3B82F6', '#10B981', '#F59E0B']; // Colors for matched pairs
+
+        function selectMatch(side, element) {
+            // Reset visual errors
+            document.getElementById('q2-container').classList.remove('q-incorrect');
+
+            if (side === 'left') {
+                // Deselect if clicking same
+                if(selectedLeft === element) {
+                    element.classList.remove('match-selected-left');
+                    selectedLeft = null;
+                    return;
+                }
+                // Clear previous selection
+                document.querySelectorAll('.left-item').forEach(el => el.classList.remove('match-selected-left'));
+                element.classList.add('match-selected-left');
+                selectedLeft = element;
+            } else {
+                if(selectedRight === element) {
+                    element.classList.remove('match-selected-right');
+                    selectedRight = null;
+                    return;
+                }
+                document.querySelectorAll('.right-item').forEach(el => el.classList.remove('match-selected-right'));
+                element.classList.add('match-selected-right');
+                selectedRight = element;
+            }
+
+            // If both selected, create a match
+            if (selectedLeft && selectedRight) {
+                const leftId = selectedLeft.getAttribute('data-id');
+                const rightId = selectedRight.getAttribute('data-id');
+                
+                // Save answer
+                document.getElementById(`match-ans-${leftId}`).value = rightId;
+
+                // Visual Feedback: Remove selection classes, add badges
+                selectedLeft.classList.remove('match-selected-left');
+                selectedRight.classList.remove('match-selected-right');
+                
+                // Remove old badges on these elements
+                removeBadges(selectedLeft);
+                removeBadges(selectedRight);
+                
+                // If there's an existing match using this color index, reuse it, else use new
+                let colorIndex = leftId - 1; 
+
+                // Add badge to Left
+                let badgeL = document.createElement('span');
+                badgeL.className = 'match-badge shadow-sm';
+                badgeL.style.backgroundColor = colors[colorIndex];
+                badgeL.style.right = '-12px';
+                badgeL.style.top = '50%';
+                badgeL.style.transform = 'translateY(-50%)';
+                badgeL.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
+                selectedLeft.appendChild(badgeL);
+
+                // Add badge to Right
+                let badgeR = document.createElement('span');
+                badgeR.className = 'match-badge shadow-sm';
+                badgeR.style.backgroundColor = colors[colorIndex];
+                badgeR.style.left = '-12px';
+                badgeR.style.top = '50%';
+                badgeR.style.transform = 'translateY(-50%)';
+                badgeR.innerText = leftId; // Show which number it matches to
+                selectedRight.appendChild(badgeR);
+
+                // Clear selection states
+                selectedLeft = null;
+                selectedRight = null;
+            }
+        }
+
+        function removeBadges(element) {
+            const badge = element.querySelector('.match-badge');
+            if (badge) element.removeChild(badge);
+        }
+
+        // 4. Multiple Choice Logic (For Q3)
+        function selectMC(button, answer) {
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.remove('selected');
+                btn.querySelector('span').classList.remove('bg-ws-blue-light');
+            });
+            button.classList.add('selected');
+            button.querySelector('span').classList.add('bg-ws-blue-light');
+            document.getElementById('q3-answer').value = answer;
+        }
+
+        // 5. True/False Logic (For Q4)
+        function selectTF(button, qId, isTrue) {
+            const container = button.parentElement;
+            container.querySelectorAll('.tf-btn').forEach(btn => {
+                btn.classList.remove('selected-true', 'selected-false');
+            });
+            
+            if(isTrue) {
+                button.classList.add('selected-true');
+                document.getElementById(`${qId}-ans`).value = 'true';
+            } else {
+                button.classList.add('selected-false');
+                document.getElementById(`${qId}-ans`).value = 'false';
+            }
+        }
+
+        // 6. Grading Logic
+        function gradeWorksheet() {
+            let totalScore = 0;
+            let fullCorrectCount = 0;
+
+            // Reset Borders
+            document.querySelectorAll('.q-card').forEach(card => {
+                card.classList.remove('q-correct', 'q-incorrect');
+            });
+
+            // Q1: Drag & Drop (Max 2 pts, 5 items = 0.4 each)
+            let q1Score = 0;
+            const q1Answers = {
+                'robot': 'robot',
+                'traffic': 'traffic',
+                'crowded': 'crowded',
+                'road': 'road',
+                'storm': 'storm'
+            };
+            document.querySelectorAll('.dropzone').forEach(zone => {
+                const targetId = zone.getAttribute('data-answer');
+                if (zone.children.length > 0) {
+                    const droppedWord = zone.children[0].getAttribute('data-word');
+                    if (droppedWord === q1Answers[targetId]) q1Score += 0.4;
+                }
+            });
+            // Fix JS float precision issues
+            q1Score = Math.round(q1Score * 10) / 10;
+            totalScore += q1Score;
+            updateBorder('q1-container', q1Score, 2);
+            if(q1Score === 2) fullCorrectCount++;
+
+            // Q2: Matching (Max 2 pts)
+            // Answers: 1-B, 2-A, 3-C
+            // Weighting: 1 đúng = 0.6, 2 đúng = 1.3, 3 đúng = 2 
+            // (To keep it clean, let's use exact points: Each correct is ~0.66, total rounded)
+            let q2Correct = 0;
+            if(document.getElementById('match-ans-1').value === 'B') q2Correct++;
+            if(document.getElementById('match-ans-2').value === 'A') q2Correct++;
+            if(document.getElementById('match-ans-3').value === 'C') q2Correct++;
+            
+            let q2Score = 0;
+            if (q2Correct === 3) q2Score = 2;
+            else if (q2Correct === 2) q2Score = 1.3;
+            else if (q2Correct === 1) q2Score = 0.7;
+            
+            totalScore += q2Score;
+            updateBorder('q2-container', q2Score, 2);
+            if(q2Score === 2) fullCorrectCount++;
+
+            // Q3: Multiple Choice (Max 2 pts)
+            // Correct: B
+            let q3Score = 0;
+            if (document.getElementById('q3-answer').value === 'B') {
+                q3Score = 2;
+            }
+            totalScore += q3Score;
+            updateBorder('q3-container', q3Score, 2);
+            if(q3Score === 2) fullCorrectCount++;
+
+            // Q4: True/False (Max 2 pts, 4 items = 0.5 each)
+            // Answers: False, True, False, True
+            let q4Score = 0;
+            if(document.getElementById('q4-1-ans').value === 'false') q4Score += 0.5;
+            if(document.getElementById('q4-2-ans').value === 'true') q4Score += 0.5;
+            if(document.getElementById('q4-3-ans').value === 'false') q4Score += 0.5;
+            if(document.getElementById('q4-4-ans').value === 'true') q4Score += 0.5;
+            
+            totalScore += q4Score;
+            updateBorder('q4-container', q4Score, 2);
+            if(q4Score === 2) fullCorrectCount++;
+
+            // Q5: Situation (Max 2 pts)
+            // Scoring: 1 idea (keyword) = 1 pt, 2+ ideas = 2 pts
+            let q5Score = 0;
+            const q5Text = document.getElementById('q5-answer').value.toLowerCase();
+            const keywords = ['plant', 'tree', 'trees', 'save', 'energy', 'protect', 'animal', 'animals', 'recycle', 'clean'];
+            
+            let matchedKeywords = 0;
+            // Count unique keywords found
+            keywords.forEach(kw => {
+                if(q5Text.includes(kw)) matchedKeywords++;
+            });
+
+            // Group synonyms logically to not double count "tree" and "trees" if both typed, 
+            // but a simple count works well enough for this level.
+            // Let's rely on basic logic: >0 chars = check.
+            if (q5Text.length > 5) { // Needs to write something
+                if (matchedKeywords >= 2 || q5Text.length > 40) { // If they write a long sentence, assume it's decent
+                    q5Score = 2;
+                } else if (matchedKeywords === 1 || q5Text.length > 10) {
+                    q5Score = 1;
+                }
+            }
+
+            totalScore += q5Score;
+            updateBorder('q5-container', q5Score, 2);
+            if(q5Score === 2) fullCorrectCount++;
+
+            // Clean total score (fix float precision)
+            totalScore = Math.round(totalScore * 10) / 10;
+
+            // Show Results
+            showResults(totalScore, fullCorrectCount);
+        }
+
+        function updateBorder(containerId, score, maxScore) {
+            const container = document.getElementById(containerId);
+            if (score === maxScore) {
+                container.classList.add('q-correct');
+            } else {
+                container.classList.add('q-incorrect'); // Sai hoặc thiếu ý
+            }
+        }
+
+        function showResults(totalScore, fullCorrectCount) {
+            const name = document.getElementById('studentName').value;
+            const cls = document.getElementById('studentClass').value;
+            const percent = (totalScore / 10) * 100;
+
+            document.getElementById('res-name').textContent = name;
+            document.getElementById('res-class').textContent = cls;
+            document.getElementById('final-score').textContent = totalScore;
+            document.getElementById('full-correct-count').textContent = `${fullCorrectCount}/5`;
+
+            const greetingEl = document.getElementById('result-greeting');
+            const iconEl = document.getElementById('result-icon');
+            const modalContent = document.getElementById('results-content');
+
+            // Feedback Logic
+            if (percent >= 90) {
+                greetingEl.textContent = "Excellent!";
+                iconEl.textContent = "🏆";
+                modalContent.style.borderTop = "8px solid #10B981"; // Green
+            } else if (percent >= 70) {
+                greetingEl.textContent = "Good!";
+                iconEl.textContent = "⭐";
+                modalContent.style.borderTop = "8px solid #3B82F6"; // Blue
+            } else if (percent >= 50) {
+                greetingEl.textContent = "Try more!";
+                iconEl.textContent = "💪";
+                modalContent.style.borderTop = "8px solid #F59E0B"; // Orange
+            } else {
+                greetingEl.textContent = "Review again!";
+                iconEl.textContent = "📚";
+                modalContent.style.borderTop = "8px solid #EF4444"; // Red
+            }
+
+            const modal = document.getElementById('results-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.add('opacity-100');
+                document.getElementById('results-content').classList.remove('scale-95');
+                document.getElementById('results-content').classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('results-modal');
+            document.getElementById('results-content').classList.remove('scale-100');
+            document.getElementById('results-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+    </script>
+</body>
+</html>
